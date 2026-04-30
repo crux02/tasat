@@ -1,0 +1,20 @@
+function q_dot = modelado(u, q)
+    % u: vector de control ser[ia la Velocidad lineal y angular
+    % q: vector de estado actual [x; y; theta] ser[ia Posición y orientación
+    
+    L = 0.15; %distancia entre los ejes
+
+    v = u(1); %Velocidad lineal
+    delta = u(2); %velocidad angular 
+    
+    %sacar theta actual del vector
+    theta = q(3);   
+    
+    %ecuaciones cinemáticas
+    x_dot = v * cos(theta);
+    y_dot = v * sin(theta);
+    theta_dot = (v / L) * tan(delta);
+    
+    %el cambio de los estados en este instante de tiempo seriala salida
+    q_dot = [x_dot; y_dot; theta_dot];
+end

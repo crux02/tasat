@@ -1,0 +1,50 @@
+%ecuaciones de la mariposa
+theta = 0:0.01:12*pi; 
+r = exp(sin(theta)) - 2*cos(4*theta) + sin((2*theta - pi)/24).^5;
+x = r .* cos(theta);
+y = r .* sin(theta);
+
+%calcula las derivadas y el ángulo tangente par la orientacion
+dx = gradient(x);
+dy = gradient(y);
+theta_ref = unwrap(atan2(dy, dx)); 
+
+%tiempo total
+tiempo_total = 300; %tiempo total ajustado para dibujar la mariposa en simu
+t = linspace(0, tiempo_total, length(theta));
+
+%variables de entrada que van en el simulink
+ref_x = [t', x'];
+ref_y = [t', y'];
+ref_theta = [t', theta_ref'];
+
+%configuracion del mpc
+%dimesiones
+dimensionx = 3; %son x, y, theta
+dimesiony = 3; %Salidas que va a seguir la trayectoria: [x, y, theta]
+entradau = 2; %son la velocidad y el angulo de dirección
+
+%distancia entre los ejes del auto
+L = 0.15; %15 cm
+
+%variable cerebro que va en el mpc
+cerebro = nlmpc(dimensionx, dimesiony, entradau);
+
+%modelo cinematico del robot proveniente del libro Robotics, Vision and Control: Fundamental Algorithms in MATLAB
+cerebro.Model.StateFcn = @(x, u) [u(1)*cos(x(3)); u(1)*sin(x(3)); (u(1)/L)*tan(u(2))];
+cerebro.Model.OutputFcn = @(x, u) [x(1); x(2); x(3)];
+
+
+cerebro.Ts = 0.05;               % Tiempo de muestreo
+cerebro.PredictionHorizon = 30;  %mira 30 pasos al futuro
+cerebro.ControlHorizon = 4;      %calcula 4 movimientos a la vez
+
+%restricciones del motor
+cerebro.MV(1).Min = -0.70;  % Velocidad lineal mínima m/s
+cerebro.MV(1).Max = 0.70;   % Velocidad lineal máxima
+cerebro.MV(2).Min = -0.87;  % Velocidad angular mínima rad/s
+cerebro.MV(2).Max = 0.87;   % Velocidad angular máxima  
+
+%Función de Costos
+cerebro.Weights.OutputVariables = [20 20 1];
+cerebro.Weights.ManipulatedVariablesRate = [2 2];
